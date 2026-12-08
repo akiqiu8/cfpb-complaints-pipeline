@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: state_population
+    description: >
+      Resident population of the 50 US states + DC: US Census Bureau, Vintage 2025 population
+      estimates for July 1, 2025 (POPESTIMATE2025 in
+      https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/state/totals/NST-EST2025-ALLDATA.csv).
+      Used to normalise complaint volume per 100k residents and to flag complaints from US states.
+    columns:
+      - name: state_code
+        description: "Two-letter USPS state code (join key to complaints.state)"
+        data_tests:
+          - not_null
+          - unique
+      - name: state_name
+        description: "State name"
+        data_tests:
+          - not_null
+      - name: population
+        description: "Resident population estimate, July 1, 2025"
+        data_tests:
+          - not_null

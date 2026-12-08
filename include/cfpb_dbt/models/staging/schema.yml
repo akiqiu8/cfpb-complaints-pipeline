@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_complaints
+    description: >
+      Cleaned CFPB complaints, one row per complaint_id: typed dates (UTC), trimmed text with
+      placeholders for missing values, boolean flags, and surrogate keys for the company and product dimensions.
+    columns:
+      - name: complaint_id
+        description: "CFPB complaint identifier (primary key)"
+        data_tests:
+          - not_null
+          - unique
+      - name: date_received
+        description: "Date CFPB received the complaint (UTC)"
+        data_tests:
+          - not_null
+      - name: received_at_utc
+        description: "Timestamp CFPB received the complaint (UTC)"
+      - name: date_sent_to_company
+        description: "Date the complaint was forwarded to the company (UTC)"
+      - name: company_key
+        description: "Surrogate key: md5(company_name)"
+        data_tests:
+          - not_null
+      - name: product_key
+        description: "Surrogate key: md5(product || '|' || sub_product)"
+        data_tests:
+          - not_null
+      - name: product
+        description: "Financial product (e.g. Credit card, Mortgage)"
+      - name: sub_product
+        description: "Sub-product; 'Unknown' when missing"
+      - name: issue
+        description: "Issue reported by the consumer"
+      - name: sub_issue
+        description: "Sub-issue; 'Not specified' when missing"
+      - name: company_name
+        description: "Company the complaint is about"
+      - name: state
+        description: "Consumer's state / territory code as reported (may include territories and military codes)"
+      - name: is_us_state
+        description: "True when state is one of the 50 US states or DC"
+      - name: submitted_via
+        description: "Channel the complaint was submitted through"
+      - name: timely
+        description: "Whether the company responded in a timely manner (raw Yes/No)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Yes', 'No']
+      - name: is_timely
+        description: "Boolean version of timely"
+      - name: is_servicemember
+        description: "Complaint tagged as coming from a servicemember"
+      - name: is_older_american
+        description: "Complaint tagged as coming from an older American"
+      - name: _loaded_at
+        description: "When the row was last inserted/updated in the raw table"

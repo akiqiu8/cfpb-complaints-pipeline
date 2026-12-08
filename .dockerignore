@@ -1,0 +1,13 @@
+astro
+.git
+.env
+airflow_settings.yaml
+logs/
+.venv
+airflow.db
+airflow.cfg
+.astro/standalone/
+include/cfpb_dbt/target/
+include/cfpb_dbt/logs/
+streamlit_app/.venv/
+streamlit_app/.streamlit/secrets.toml

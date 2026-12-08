@@ -1,0 +1,5 @@
+streamlit>=1.40
+pandas
+plotly
+snowflake-connector-python[pandas]
+cryptography

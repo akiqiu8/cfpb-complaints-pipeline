@@ -1,0 +1,5 @@
+pandas
+requests
+cryptography
+snowflake-connector-python[pandas]
+dbt-snowflake

@@ -1,3 +1,37 @@
+# --- secrets: never commit ---
+.env
+*.p8
+*.pem
+airflow_settings.yaml
+
+# --- Astro / Airflow local files ---
+.astro/standalone/
+.astro/worktrees/
+.astro/*.local.yml
+.astro/*.local.yaml
+airflow-webserver.pid
+webserver_config.py
+airflow.cfg
+airflow.db
+logs/
+
+# --- dbt artifacts ---
+include/cfpb_dbt/target/
+include/cfpb_dbt/logs/
+include/cfpb_dbt/dbt_packages/
+include/cfpb_dbt/.user.yml
+
+# --- Python / OS ---
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.DS_Store
+
+# --- Streamlit ---
+streamlit_app/.streamlit/secrets.toml
+
+# ---- GitHub Python template ----
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

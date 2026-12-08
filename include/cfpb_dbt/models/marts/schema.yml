@@ -1,0 +1,139 @@
+version: 2
+
+models:
+  # ---------------- dimensions ----------------
+  - name: dim_companies
+    description: "One row per financial institution that received complaints."
+    columns:
+      - name: company_key
+        description: "Surrogate key: md5(company_name)"
+        data_tests: [not_null, unique]
+      - name: company_name
+        description: "Company name as published by CFPB"
+        data_tests: [not_null]
+      - name: is_credit_bureau
+        description: "True for the three nationwide credit bureaus (TransUnion, Equifax, Experian)"
+      - name: first_complaint_date
+        description: "Earliest complaint date in the loaded data"
+      - name: last_complaint_date
+        description: "Latest complaint date in the loaded data"
+      - name: total_complaints
+        description: "Total complaints in the loaded data"
+
+  - name: dim_products
+    description: "One row per product / sub-product combination, with a simplified product group."
+    columns:
+      - name: product_key
+        description: "Surrogate key: md5(product || '|' || sub_product)"
+        data_tests: [not_null, unique]
+      - name: product
+        description: "Financial product"
+      - name: sub_product
+        description: "Sub-product"
+      - name: product_group
+        description: "Simplified grouping of products for dashboard filters"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Credit Reporting', 'Debt Collection & Management', 'Cards', 'Banking',
+                         'Mortgage', 'Consumer Loans', 'Payments & Crypto', 'Other']
+      - name: is_credit_reporting
+        description: "True for credit reporting products (~90% of complaints)"
+
+  - name: dim_date
+    description: "Calendar dimension from the first complaint date to today."
+    columns:
+      - name: date_day
+        description: "Calendar date (primary key)"
+        data_tests: [not_null, unique]
+      - name: month_start
+        description: "First day of the month"
+      - name: day_of_week_iso
+        description: "1 = Monday ... 7 = Sunday"
+      - name: is_weekend
+        description: "Saturday or Sunday"
+
+  # ---------------- fact ----------------
+  - name: fct_complaints
+    description: >
+      One row per complaint (incremental, merged on complaint_id). Links to dim_companies,
+      dim_products and dim_date.
+    columns:
+      - name: complaint_id
+        description: "CFPB complaint identifier (primary key)"
+        data_tests: [not_null, unique]
+      - name: company_key
+        description: "FK to dim_companies"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_companies')
+                field: company_key
+      - name: product_key
+        description: "FK to dim_products"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+      - name: date_received
+        description: "FK to dim_date (UTC date the complaint was received)"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: days_to_company
+        description: "Days between CFPB receiving the complaint and forwarding it to the company"
+      - name: is_timely
+        description: "Company responded in a timely manner"
+      - name: is_us_state
+        description: "Consumer is located in one of the 50 states or DC"
+
+  # ---------------- marts ----------------
+  - name: mart_company_performance
+    description: >
+      Monthly complaint counts per company x product. Stores additive counts only; compute rates
+      after filtering (timely rate = sum(complete_timely_complaints) / sum(complete_complaints)).
+      "complete" = received more than `complete_period_days` (30) days ago.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: company_name
+        data_tests: [not_null]
+      - name: complaints
+        description: "Number of complaints"
+      - name: complete_complaints
+        description: "Complaints old enough to be fully published / responded to"
+      - name: complete_timely_complaints
+        description: "Complete complaints with a timely company response"
+
+  - name: mart_issue_monthly
+    description: "Monthly complaint counts per product x issue."
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: issue
+        data_tests: [not_null]
+
+  - name: mart_state_monthly
+    description: "Monthly complaint counts per US state (50 + DC) x product group, with state population."
+    columns:
+      - name: state_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('state_population')
+                field: state_code
+      - name: population
+        description: "State resident population (for complaints per 100k residents)"
+
+  - name: mart_daily_volume
+    description: "Daily complaint counts per product group (seasonality / day-of-week analysis)."
+    columns:
+      - name: date_day
+        data_tests: [not_null]

@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: cfpb_raw
+    description: "Raw CFPB complaint data loaded by include/scripts/cfpb_pipeline.py (Python -> Snowflake)."
+    database: "{{ env_var('SNOWFLAKE_DATABASE', 'CFPB_DB') }}"
+    schema: RAW
+    tables:
+      - name: raw_complaints
+        description: >
+          One row per complaint from the CFPB Consumer Complaint Database API, stored as VARCHAR.
+          Upserted on complaint_id; the most recent 30 days are re-pulled daily because CFPB publishes
+          complaints with a delay.
+        config:
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 4, period: day}
+        columns:
+          - name: complaint_id
+            description: "CFPB complaint identifier"
+            data_tests:
+              - not_null
+              - unique
+
+      - name: load_audit
+        description: "One row per successfully loaded window (window_start..window_end) with expected vs loaded row counts."

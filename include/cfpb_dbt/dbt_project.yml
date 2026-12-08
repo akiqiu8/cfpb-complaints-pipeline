@@ -1,0 +1,34 @@
+# dbt project for the CFPB complaints warehouse.
+# Raw data lives in <SNOWFLAKE_DATABASE>.RAW (loaded by include/scripts/cfpb_pipeline.py);
+# every model and seed below is built in <SNOWFLAKE_DATABASE>.ANALYTICS (see profiles.yml).
+name: 'cfpb_dbt'
+version: '1.0.0'
+profile: 'cfpb_dbt'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  # Complaints younger than this are still being published / responded to by CFPB.
+  # Marts count "complete" complaints separately so dashboards can exclude the incomplete recent period.
+  complete_period_days: 30
+
+models:
+  cfpb_dbt:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  cfpb_dbt:
+    state_population:
+      +column_types:
+        state_code: varchar(2)
+        state_name: varchar
+        population: number
